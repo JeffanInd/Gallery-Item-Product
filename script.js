@@ -836,64 +836,97 @@ kodeSelector.onchange = function () {
 };
 
 
+
 // ========================================================
-// SEARCH
+// ADVANCED MULTI SEARCH
+// SEARCH BY ITEM CODE + PRODUCT NAME
 // ========================================================
-KodeSearch.oninput =
-    function () {
-        const term =
-            this.value
-                .trim()
-                .toUpperCase();
-        if (!term) {
-            resetGallery();
-            return;
+
+KodeSearch.oninput = function () {
+
+    const rawTerm = this.value.trim();
+
+    if (!rawTerm) {
+        resetGallery();
+        return;
+    }
+
+    // Pisahkan pencarian menggunakan koma,
+    // titik koma, atau baris baru.
+    const searchTerms = rawTerm
+        .split(/[,;\n]+/)
+        .map(term => term.trim().toLowerCase())
+        .filter(Boolean);
+
+    if (!searchTerms.length) {
+        resetGallery();
+        return;
+    }
+
+    // Cari berdasarkan ITEM CODE dan PRODUCT NAME
+    filteredItems = sortedKeys().filter(key => {
+
+        const item = data[key];
+
+        const code = normalizeText(key).toLowerCase();
+        const name = normalizeText(item.nama).toLowerCase();
+
+        return searchTerms.some(term =>
+            code.includes(term) ||
+            name.includes(term)
+        );
+
+    });
+
+    kategoriSelector.value = "";
+    kodeSelector.value = "";
+    vendorSelector.value = "";
+
+    currentMode = "search";
+    currentIndex = 0;
+
+    if (filteredItems.length === 0) {
+
+        itemDetail.style.display = "block";
+
+        itemDetail.innerHTML = `
+            <div class="item-card">
+                <strong>Item tidak ditemukan.</strong>
+                <div class="item-row">
+                    Search:
+                    ${escapeHtml(rawTerm)}
+                </div>
+                <div class="item-row">
+                    Silakan periksa Item Code
+                    atau Product Name.
+                </div>
+            </div>
+        `;
+
+        previousButton.disabled = true;
+        nextButton.disabled = true;
+
+        if (deleteItemButton) {
+            deleteItemButton.disabled = true;
         }
-        filteredItems =
-            sortedKeys()
-                .filter(
-                    k =>
-                        k.includes(term)
-                );
 
-        if (filteredItems.length) {
-            currentMode =
-                "search";
-            currentIndex =
-                0;
-            showItem(0);
-            kategoriSelector.value =
-                "";
-            kodeSelector.value =
-                "";
-            vendorSelector.value =
-                "";
-        }
-        else {
-            itemDetail.style.display =
-                "block";
-            itemDetail.innerHTML = `
+        return;
+    }
 
-<div class="item-card">
+    // Jika hanya satu hasil, tampilkan detail.
+    // Jika lebih dari satu, tampilkan daftar.
+    if (filteredItems.length === 1) {
 
-    <strong>
-        Item code tidak ditemukan:
-        ${escapeHtml(term)}
-    </strong>
+        showItem(0);
 
-</div>
+    } else {
 
-`;
-            previousButton.disabled =
-                true;
-            nextButton.disabled =
-                true;
-            if (deleteItemButton) {
-                deleteItemButton.disabled =
-                    true;
-            }
-        }
-    };
+        renderItemList(filteredItems);
+
+    }
+
+};
+
 
 // ========================================================
 // SELECT CATEGORY
