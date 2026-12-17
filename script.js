@@ -834,99 +834,91 @@ kodeSelector.onchange = function () {
 
     showItem(currentIndex);
 };
-
-
-
-// ========================================================
-// ADVANCED MULTI SEARCH
-// SEARCH BY ITEM CODE + PRODUCT NAME
-// ========================================================
-
+ // ========================================================
+ // SMART SEARCH ITEM CODE + ITEM NAME
+ // MULTI SEARCH SUPPORT
+ // ========================================================
 KodeSearch.oninput = function () {
-
     const rawTerm = this.value.trim();
-
     if (!rawTerm) {
         resetGallery();
         return;
     }
-
-    // Pisahkan pencarian menggunakan koma,
-    // titik koma, atau baris baru.
+    // Normalisasi pencarian
+    function normalizeSearch(value) {
+        return String(value || "")
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, " ");
+    }
     const searchTerms = rawTerm
         .split(/[,;\n]+/)
-        .map(term => term.trim().toLowerCase())
+        .map(term => normalizeSearch(term))
         .filter(Boolean);
 
-    if (!searchTerms.length) {
-        resetGallery();
-        return;
-    }
-
-    // Cari berdasarkan ITEM CODE dan PRODUCT NAME
+    // Cari seluruh data berdasarkan kode dan nama
     filteredItems = sortedKeys().filter(key => {
-
         const item = data[key];
-
-        const code = normalizeText(key).toLowerCase();
-        const name = normalizeText(item.nama).toLowerCase();
-
-        return searchTerms.some(term =>
-            code.includes(term) ||
-            name.includes(term)
+        if (!item) return false;
+        const itemCode = normalizeSearch(
+            item.kode || key
         );
-
+        const itemName = normalizeSearch(
+            item.nama
+        );
+        return searchTerms.some(term => {
+            return (
+                itemCode.includes(term) ||
+                itemName.includes(term)
+            );
+        });
     });
-
+    // Reset dropdown
     kategoriSelector.value = "";
     kodeSelector.value = "";
     vendorSelector.value = "";
-
     currentMode = "search";
     currentIndex = 0;
 
+    // Tidak ditemukan
     if (filteredItems.length === 0) {
-
         itemDetail.style.display = "block";
-
         itemDetail.innerHTML = `
             <div class="item-card">
-                <strong>Item tidak ditemukan.</strong>
+                <strong>ITEM NOT FOUND</strong>
                 <div class="item-row">
-                    Search:
+                    Search Keyword:
                     ${escapeHtml(rawTerm)}
                 </div>
                 <div class="item-row">
-                    Silakan periksa Item Code
-                    atau Product Name.
+                    Search by Item Code or Item Name.
                 </div>
+
             </div>
         `;
 
         previousButton.disabled = true;
         nextButton.disabled = true;
-
         if (deleteItemButton) {
             deleteItemButton.disabled = true;
         }
-
         return;
     }
-
-    // Jika hanya satu hasil, tampilkan detail.
-    // Jika lebih dari satu, tampilkan daftar.
+    // Satu hasil: tampilkan detail
     if (filteredItems.length === 1) {
-
         showItem(0);
-
-    } else {
-
-        renderItemList(filteredItems);
-
     }
+    // Banyak hasil: tampilkan seluruh item
+    else {
+        renderItemList(filteredItems);
+    }
+    // Informasi hasil pencarian
+    setStatus(
+        `${filteredItems.length.toLocaleString()} matching items found.`,
+        "success"
+    );
 
 };
-
 
 // ========================================================
 // SELECT CATEGORY
